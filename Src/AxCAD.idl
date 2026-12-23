@@ -1,0 +1,137 @@
+//==============================================================================
+//  File         AxCAD.idl
+//  Project      AxCAD - an ActiveX control that embeds the CAD in an Excel sheet
+//  Summary      Interface definition (type library) of the AxCAD.View control
+//
+//  Description  MIDL compiles this into AxCAD.tlb (linked into the module as resource
+//               1, see the .rc), AxCAD_i.c / _i.h (the GUIDs and interface declarations
+//               used by the C++ code). Two dispinterfaces: _DAxCAD, the properties and
+//               methods called by VBA, scripts or Excel, and _DAxCADEvents, the one
+//               outgoing interface. Their member numbers are the ids that CAxView::Invoke
+//               dispatches on (AxCAD.cpp) and must stay in step with it.
+//
+//  Used by      MIDL (build); Excel and VBA read the registered type library for IntelliSense
+//  Notes        The helpstrings are what the VBA object browser shows.
+//
+//  Author       Igor Tebelev, TIG
+//  Copyright    (c) Copyright 2026(7)
+//  License      Provided AS IS, without warranty and without support. See the LICENSE file in the
+//               root of the repository.
+//==============================================================================
+import "oaidl.idl";
+import "ocidl.idl";
+
+[
+    uuid(C3A6E9C4-AF57-4183-9C92-5E804DAB3F76),
+    version(1.0),
+    helpstring("AxCAD Control"),
+    control
+]
+library AxCADLib
+{
+    // Standard OLE types.
+    importlib("stdole2.tlb");
+
+    // Values for Dock: the CAD inside the control, or Full (the sheet area, the tab bar stays free).
+    typedef enum DockFlag
+    {
+        DockDisable = 0,
+        DockFull = 1
+    } DockFlag;
+
+    [
+        uuid(B1E4C7A2-8D35-4F61-9A70-3C6E2B8F1D54),
+        helpstring("AxCAD events")
+    ]
+    dispinterface _DAxCADEvents
+    {
+    properties:
+    methods:
+        // The only event. name is one of: Ready, Restarted, Connecting, Connected, ConnectFailed
+        // (payload = HRESULT), DockChanged (payload = 0 or 1), or a notification coming from Mcp2Com
+        // (payload as sent by the MCP server).
+        // payload is passed by reference: a handler may change it. Events that only report ignore the answer. The control also asks questions
+        // through OnEvent, from its popup menu, with an empty payload; the handler answers by setting payload (CanProtect: True or False; no answer
+        // counts as True).
+        [id(2)] void OnEvent([in] BSTR name, [in, out] VARIANT* payload);
+    };
+
+    [
+        uuid(A2F5D8B3-9E46-4072-8B81-4D7F3C9A2E65),
+        helpstring("AxCAD Control")
+    ]
+    dispinterface _DAxCAD
+    {
+    properties:
+        [id(1), readonly, helpstring("The full path of the program of the current CAD (the registry Path of that CAD, set in the Config window). Read only. Empty if there is none.")] BSTR CADPath;
+        [id(2), helpstring("The TCP port the CAD listens on. It is chosen at start, with Mcp2Com FindFreePort, so read it after Init.")] long Port;
+        [id(17), helpstring("Which CAD the control drives, as text (its name in the CAD list of the registry). Saved with the workbook.")] BSTR CAD;
+        [id(19), readonly, helpstring("The file extension of the current CAD, without the dot (registry CAD\\<name>\\Ext). Empty if no CAD is set.")] BSTR CADExt;
+        [id(20), readonly, helpstring("The name of the folder, next to the workbook, that the files of the current CAD are saved in (registry CAD\\<name>\\Dir). Empty if no CAD is set.")] BSTR CADDir;
+        [id(5), helpstring("Where the CAD is now: DockDisable (0) inside the control, or DockFull (1). Temporary: not saved with the workbook. Set it to move the CAD there.")] long Dock;
+        [id(23), helpstring("The name (no path) of a picture file (PNG, JPG, BMP) in the folder of the current CAD, next to the workbook. The control reads it by itself and shows it, as large as fits, where it cannot show the CAD: in print and print preview. Only the name is saved; each CAD folder may hold its own picture of that name. Empty: a black block.")] BSTR ImageFile;
+        [id(24), readonly, helpstring("The CAD that was set last, as text (its name). It stays when the CAD is set to none. Saved with the workbook. Empty if no CAD was ever set. Read only.")] BSTR CADLastUsed;
+        [id(25), readonly, helpstring("The full path of the picture file ImageFile names: <workbook folder>\\<folder of the current CAD, or of the last used one when the CAD is None>\\<ImageFile>. Empty if ImageFile is empty or the workbook has no folder. Read only.")] BSTR ImageFullPath;
+        [id(27), readonly, helpstring("True while Save Compressed makes its own save of the workbook. A BeforeSave handler lets that save through when this is True. Read only.")] VARIANT_BOOL Compressing;
+        [id(37), readonly, helpstring("The number of cells of the Parts Images column of this control, the assembly cell included (Part.n is cell n, the assembly cell 0), all of the same height: the height of the control divided by this number. 0 when Parts Images is off or the sheet has no part. With ShowCell the sheet finds where a cell is.")] long CellCount;
+        [id(28), helpstring("The Parts Images layout of the control, the same as its menu Parts Images: 0 off, any other value on: the height of the control is divided into one column of equal cells: the CAD (the assembly) and one for each Part.n label of the build steps. The control keeps its size. Saved with the workbook. A part build asks it: not 0 means a picture of every part is wanted (see SetPartImageFile).")] long PartImagesRequested;
+        [id(32), helpstring("The worksheet the control sits in: from the sheet's code, Set Control.Worksheet = Me (or ws). The control takes the workbook (Worksheet.Parent) and Excel (Worksheet.Application) from it, to find the folder of the workbook, to save it and to write to the status bar, which a control in its own process cannot ask the container for. The control asks for it with OnEvent(\"Starting\", \"\"). Not saved with the workbook. Nothing forgets it.")] VARIANT Worksheet;
+        [id(33), helpstring("The cell of the Parts Images column that holds the CAD for this control: 0 the first cell (the assembly), n the cell of Part.n; when the CAD is in another control, the cell this control had it in last (saved with the workbook). Set it to take the CAD into that cell of this control and open its model; nothing happens when it is there already. A sheet's activation sets it to its own value: CadCommon.OnActivate.")] long CadCell;
+        [id(34), helpstring("The control whose CAD this control shares: from the sheet's Starting event, Set Control.CadHost = <that control>. This control then does not start a CAD of its own; the CAD goes into its cell on a double-click. Set it before the CAD starts. Reading gives Nothing.")] IDispatch* CadHost;
+    methods:
+        [id(6), helpstring("Starts the CAD. It runs with its control port (<<Port>> in its ::Program args) on a free port and MCP is connected to it, so CallTool works. dir: folder of the CAD's program (optional, see the Dir property). server: the Mcp2Com class to use, a ProgID such as Mcp2Com.Object64 or a CLSID in braces; empty uses the in-process class of this bitness. Without a container (CreateObject or New in code) Init is synchronous: it returns when the CAD is up and connected, or fails after a timeout; the CAD then runs on its own window until Dock is set to 1.")]
+        void Init([in, optional] VARIANT dir, [in, optional] VARIANT server);
+        // Runs an MCP tool on the CAD and returns the reply object (see Mcp2Com). args is JSON
+        // text, default {}.
+        [id(7)] IDispatch* CallTool([in] BSTR name, [in, optional] VARIANT args);
+        [id(8), helpstring("Stores a text under a name inside the control. It is saved with the workbook and is copied with the control when its sheet is copied. An existing name is replaced. Names are case-sensitive; an empty name is refused.")]
+        void SetText([in] BSTR name, [in] BSTR text);
+        [id(9), helpstring("The text stored under the name, or an empty string if there is none.")]
+        BSTR GetText([in] BSTR name);
+        [id(10), helpstring("True if a text is stored under the name.")]
+        VARIANT_BOOL HasText([in] BSTR name);
+        [id(11), helpstring("Number of stored names. With TextName(0 .. TextCount-1) this lists them.")]
+        long TextCount();
+        [id(12), helpstring("Name number Index (0-based, in the order they were first stored), or an empty string if Index is out of range.")]
+        BSTR TextName([in] long index);
+        [id(13), helpstring("Removes a name and its text. With no argument, removes every stored text.")]
+        void RemoveText([in, optional] VARIANT name);
+        [id(14), helpstring("Creates this control in its own process (the local server) and returns it. bits (optional): 32 or 64 to pick the bitness of the server; 0 or omitted uses the one registered for the caller. Call Init on the returned object.")]
+        IDispatch* CreateOutProc([in, optional] VARIANT bits);
+        [id(15), helpstring("Text like: the path of the module in use; in-proc or out-of-proc; 32-bit or 64-bit; the process id; and, when in-proc, the exe of the host process. Shows which build and role this object is and where it lives.")]
+        BSTR Info();
+        [id(16), helpstring("Tells a control that runs without a container which application Full window covers: pass its Application object (Excel, Word, PowerPoint, ...). Dock 1 then places the CAD in the application's active window instead of on the screen. Nothing or no argument goes back to the screen. CreateOutProc passes it on to the new server.")]
+        void SetApp([in, optional] VARIANT application);
+        [id(18), helpstring("Shows the window where the CAD systems are ticked and their programs are located. Not shown without an interactive desktop. Changes are kept in the registry for this user.")]
+        void Config();
+        [id(21), helpstring("The full path to save a file of the current CAD under: <folder of the workbook>\\<CADDir>\\<name>.<CADExt>. The folder is created if it is not there. name is the file name without extension (no path characters). Fails if no CAD is set or the workbook has not been saved.")]
+        BSTR SavePath([in] BSTR name);
+        [id(22), helpstring("Deletes what the current CAD leaves in its CAD folder (registry CAD\\<name>\\Temp): for a part name without extension only that part's leftovers, for * all of them. Fusion: the copies in the _XRef_ folder. FreeCAD: the .FCBak backups. Nothing happens if the CAD leaves none.")]
+        void CleanUp([in] BSTR name);
+        [id(26), helpstring("Save Compressed: saves the workbook with an empty white picture of this control in the file (the file stays small). It starts the save and returns at once; the save follows about a tenth of a second later. The same as the menu Save Compressed Workbook.")]
+        void SaveCompressed();
+        [id(35), helpstring("Gives the container an empty white picture of this control (True) or the real picture (False), without saving. Save Compressed does that for its own control and raises OnEvent WhiteOn first and WhiteOff last: the sheet's code answers with CadCommon.WhiteAll, which calls SetWhite on every control of the workbook, so the file keeps no bitmap at all.")]
+        void SetWhite([in] VARIANT_BOOL on);
+        [id(31), helpstring("Gives the control the workbook it sits in (pass ThisWorkbook). The control uses it to find the folder of the workbook and to save it, instead of asking the container's site, which does not work when the control runs in its own process. The control asks for it with OnEvent(\"Starting\", \"\") when it needs it. Worksheet gives the workbook and Excel as well. Nothing or an empty value forgets it.")]
+        void SetWorkbook([in, optional] VARIANT workbook);
+        [id(29), helpstring("The picture file name set for part number index (1 is the first part), or an empty string if none. Read only access to what SetPartImageFile stored.")]
+        BSTR GetPartImageFile([in] long index);
+        [id(30), helpstring("Sets the name (no path) of the picture file of part number index (1 is the first part): a PNG, JPG or BMP in the folder of the current CAD, next to the workbook, as for ImageFile. The control reads it by itself and shows it in cell number index of the Parts Images layout. An empty name clears that part. Not saved with the workbook. Part numbers above 32 are ignored.")]
+        void SetPartImageFile([in] long index, [in] BSTR name);
+        [id(36), helpstring("While the sheet builds all the parts: the CAD goes into the cell of the part being built (0 the assembly, n Part.n) without opening a model, so the cell shows the build. The cell it was in is remembered; ShowCell(-1) takes the CAD back there and opens that model. Does nothing when Parts Images is off, in Full window, or while a simulation runs.")]
+        void ShowCell([in] long cell);
+    };
+
+    [
+        uuid(7C4E9A21-5B38-4D6F-A1E0-2F8C6B9D3E47),
+        control,
+        helpstring("AxCAD Control")
+    ]
+    // The control. _DAxCAD is its default interface and _DAxCADEvents its default
+    // source.
+    coclass View
+    {
+        [default] dispinterface _DAxCAD;
+        [default, source] dispinterface _DAxCADEvents;
+    };
+};

@@ -1,0 +1,106 @@
+//==============================================================================
+//  File         AxCAD.rc
+//  Project      AxCAD - an ActiveX control that embeds the CAD in an Excel sheet
+//  Summary      Resources: type library, toolbox bitmap, version information
+//
+//  Description  Embeds AxCAD.tlb (resource type TYPELIB, id 1, loaded by AxLoadTypeLib
+//               and registered by DllRegisterServer), the toolbox bitmap IDB_AXCAD (shown
+//               in the VBA toolbox; registered as ToolboxBitmap32 "<module>, 106") and the
+//               VERSIONINFO block (version 1.0.0.0). OLESelfRegister marks the module as self-
+//               registering.
+//
+//  Used by      Resource compiler
+//  Depends on   resource.h, AxCAD.tlb (from MIDL), AxCAD.bmp
+//
+//  Author       Igor Tebelev, TIG
+//  Copyright    (c) Copyright 2026(7)
+//  License      Provided AS IS, without warranty and without support. See the LICENSE file in the
+//               root of the repository.
+//==============================================================================
+#include "resource.h"
+#include <windows.h>
+
+1 TYPELIB "AxCAD.tlb"
+IDB_AXCAD BITMAP "AxCAD.bmp"
+
+// ScFc: the Config window: one row per CAD (tick = in use, path, Browse), OK and Cancel.
+IDD_CONFIG DIALOGEX 0, 0, 320, 172
+STYLE DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "AxCAD - CAD systems"
+FONT 8, "MS Shell Dlg"
+BEGIN
+    LTEXT           "",IDC_CFG_NOTE,8,8,304,52
+    CONTROL         "SolidCraft",IDC_CFG_CAD1_CHK,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,68,62,10
+    EDITTEXT        IDC_CFG_CAD1_PATH,74,66,184,13,ES_AUTOHSCROLL | ES_READONLY
+    PUSHBUTTON      "Browse...",IDC_CFG_CAD1_BROWSE,264,66,48,13
+    CONTROL         "FreeCAD",IDC_CFG_CAD2_CHK,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,88,62,10
+    EDITTEXT        IDC_CFG_CAD2_PATH,74,86,184,13,ES_AUTOHSCROLL | ES_READONLY
+    PUSHBUTTON      "Browse...",IDC_CFG_CAD2_BROWSE,264,86,48,13
+    CONTROL         "Fusion",IDC_CFG_CAD3_CHK,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,108,62,10
+    EDITTEXT        IDC_CFG_CAD3_PATH,74,106,184,13,ES_AUTOHSCROLL | ES_READONLY
+    PUSHBUTTON      "Browse...",IDC_CFG_CAD3_BROWSE,264,106,48,13
+    PUSHBUTTON      "Statistics...",IDC_CFG_STATS,8,150,62,14
+    DEFPUSHBUTTON   "OK",IDOK,206,150,50,14
+    PUSHBUTTON      "Cancel",IDCANCEL,262,150,50,14
+END
+
+// ScFc: the CAD Statistics window: a read-only table (fixed font) and OK.
+IDD_STATS DIALOGEX 0, 0, 450, 250
+STYLE DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME
+CAPTION "AxCAD - CAD statistics"
+FONT 8, "MS Shell Dlg"
+BEGIN
+    EDITTEXT        IDC_STAT_TEXT,8,8,434,216,ES_MULTILINE | ES_READONLY | ES_AUTOHSCROLL | ES_AUTOVSCROLL | WS_VSCROLL | WS_HSCROLL
+    PUSHBUTTON      "CAD Config...",IDC_STAT_CONFIG,8,230,62,14
+    DEFPUSHBUTTON   "OK",IDOK,392,230,50,14
+END
+
+// ScFc: the build instructions of one part or of the assembly: a multi-line edit box (fixed font), OK and Cancel.
+IDD_STEPS DIALOGEX 0, 0, 420, 260
+STYLE DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME
+CAPTION "AxCAD - build instructions"
+FONT 8, "MS Shell Dlg"
+BEGIN
+    EDITTEXT        IDC_STEPS_TEXT,8,8,404,224,ES_MULTILINE | ES_WANTRETURN | ES_AUTOHSCROLL | ES_AUTOVSCROLL | WS_VSCROLL | WS_HSCROLL
+    PUSHBUTTON      "Clear",IDC_STEPS_CLEAR,8,238,40,14
+    PUSHBUTTON      "Import...",IDC_STEPS_IMPORT,52,238,46,14
+    PUSHBUTTON      "Export...",IDC_STEPS_EXPORT,102,238,46,14
+    DEFPUSHBUTTON   "OK",IDOK,308,238,50,14
+    PUSHBUTTON      "Cancel",IDCANCEL,362,238,50,14
+END
+
+// The project defines AXFU_X64 for the x64 build; names must match TargetName in the .vcxproj.
+#ifdef AXFU_X64
+#define TARGET_FILE "AxCAD64.exe"
+#else
+#define TARGET_FILE "AxCAD32.exe"
+#endif
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION 1,0,0,0
+PRODUCTVERSION 1,0,0,0
+FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+FILEFLAGS 0
+FILEOS VOS__WINDOWS32
+FILETYPE VFT_APP
+FILESUBTYPE VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904E4"
+        BEGIN
+            VALUE "CompanyName", "Igor G Tebelev\0"
+            VALUE "FileDescription", "AxCAD Control\0"
+            VALUE "FileVersion", "1.0.0.0\0"
+            VALUE "InternalName", TARGET_FILE "\0"
+            VALUE "LegalCopyright", "(c) TIG, 2026\0"
+            VALUE "OLESelfRegister", "\0"
+            VALUE "OriginalFilename", TARGET_FILE "\0"
+            VALUE "ProductName", "AxCAD Control\0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1252
+    END
+END
