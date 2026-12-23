@@ -6,7 +6,7 @@ One Excel sheet holds the parameters of a part or an assembly. A small ActiveX c
 inside the sheet, and builds the same part in SolidCraft, FreeCAD or Fusion from the same table. The parameters stay in Excel,
 where they have formulas, tables, drop-downs, comments and the rest of what Excel offers.
 
-<!-- Embed Gears.xlsm / SolidCraft demo GIF or MP4 here -->
+[<!-- Embed Gears.xlsm / SolidCraft demo GIF or MP4 here -->](https://github.com/user-attachments/assets/dc88852d-ae1d-4f7a-b062-64bf3c48b55e)
 
 It is a generator, in the sense of a CAD plugin: every change of a parameter is a rebuild from the steps, not an edit of a
 feature tree in the CAD. What it adds is one definition that drives three CADs, written in a sheet that anyone can read and change
@@ -19,6 +19,9 @@ still work with the tools they have used for many years: Excel, and the CAD syst
 the CAD inside an Excel sheet and drives it from the sheet, so those engineers keep working the way they work.
 
 The parametric parts in the sample sheets (hinge, gears, planetary set) were designed inside Excel once, with the help of AI.
+
+
+
 After that no AI is needed. The sheets and workbooks run without it: Excel talks to the CAD through COM (the control and Mcp2Com,
 and the CAD's MCP server is an ordinary program), so the existing engineering crowd can reuse them as they are.
 
